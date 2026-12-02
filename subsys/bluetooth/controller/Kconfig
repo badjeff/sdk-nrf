@@ -4,6 +4,15 @@
 # SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
 #
 
+config ZMK_0_4_FIXES
+	bool "ZMK Zephyr 4.1 compatibility fixes"
+	default y
+	help
+	  Enable compatibility shims for using this NCS fork with ZMK's Zephyr
+	  4.1 tree. In particular the SoftDevice Controller HCI driver must read
+	  the packet type from net_buf user_data (bt_buf_get_type), not from an
+	  H4 byte pulled out of the payload.
+
 config BT_LL_SOFTDEVICE
 	bool "SoftDevice Link Layer"
 	default y

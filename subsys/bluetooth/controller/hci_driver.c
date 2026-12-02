@@ -422,6 +422,32 @@ static int hci_driver_send(const struct device *dev, struct net_buf *buf)
 		return -EINVAL;
 	}
 
+#if defined(CONFIG_ZMK_0_4_FIXES)
+	/* ZMK's Zephyr 4.1 stores the HCI packet type in net_buf user_data
+	 * (bt_buf_set_type); there is no H4 byte in the payload. Pulling a u8
+	 * here would eat the opcode/ACL header and make SDC reject every
+	 * command with -EINVAL ("Unable to send to driver (err -22)").
+	 */
+	type = bt_buf_get_type(buf);
+	switch (type) {
+#if defined(CONFIG_BT_CONN)
+	case BT_BUF_ACL_OUT:
+		err = acl_handle(buf);
+		break;
+#endif          /* CONFIG_BT_CONN */
+	case BT_BUF_CMD:
+		err = cmd_handle(buf);
+		break;
+#if defined(CONFIG_BT_CTLR_ISO_TX_BUFFERS)
+	case BT_BUF_ISO_OUT:
+		err = iso_handle(buf);
+		break;
+#endif
+	default:
+		LOG_DBG("Unknown HCI type %u", type);
+		return -EINVAL;
+	}
+#else
 	type = net_buf_pull_u8(buf);
 	switch (type) {
 #if defined(CONFIG_BT_CONN)
@@ -441,6 +467,7 @@ static int hci_driver_send(const struct device *dev, struct net_buf *buf)
 		LOG_DBG("Unknown HCI type %u", type);
 		return -EINVAL;
 	}
+#endif /* CONFIG_ZMK_0_4_FIXES */
 
 	if (!err) {
 		net_buf_unref(buf);

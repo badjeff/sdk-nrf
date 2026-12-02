@@ -6,6 +6,12 @@
 
 comment "Nordic-added meta types"
 
+# Oberon PSA config checker requires the public-key type whenever an ECC
+# key pair type is enabled. ZMK only turns on ECC key import/export/generate,
+# so add the matching public-key prerequisite without enabling all PSA types.
+config PSA_WANT_KEY_TYPE_ECC_KEY_PAIR_BASIC
+	select PSA_WANT_KEY_TYPE_ECC_PUBLIC_KEY
+
 config PSA_HAS_AEAD_SUPPORT
 	bool
 	default y
